@@ -3,6 +3,7 @@ package com.acrux95.apirest_prod.controller;
 import com.acrux95.apirest_prod.dto.AutorDTO;
 import com.acrux95.apirest_prod.entity.Autor;
 import com.acrux95.apirest_prod.service.AutorService;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,10 +16,12 @@ import java.util.stream.Collectors;
 @RequestMapping("/autores")
 public class AutorController {
 
-    private AutorService autorService;
+    private final AutorService autorService;
+    private final ModelMapper modelMapper;
 
-    public AutorController(AutorService autorService) {
+    public AutorController(AutorService autorService, ModelMapper modelMapper) {
         this.autorService = autorService;
+        this.modelMapper = modelMapper;
     }
 
     //POST
@@ -27,22 +30,10 @@ public class AutorController {
     public ResponseEntity<AutorDTO> save(@RequestBody AutorDTO autorDTO) {
 
         // DTO a Autor
-        Autor autor = new Autor();
-        autor.setNombre(autorDTO.getNombre());
-        autor.setApellido(autorDTO.getApellido());
-        autor.setTelefono(autorDTO.getTelefono());
+        Autor autor = modelMapper.map(autorDTO, Autor.class);
 
         //guardado en BDD
-        Autor autorSaved = autorService.save(autor);
-
-        //Autor a AutorDTO
-        AutorDTO autorDTOSaved = new AutorDTO();
-        autorDTOSaved.setId(autorSaved.getId());
-        autorDTOSaved.setNombre(autorSaved.getNombre());
-        autorDTOSaved.setApellido(autorSaved.getApellido());
-        autorDTOSaved.setTelefono(autorSaved.getTelefono());
-
-        return new ResponseEntity<>(autorDTOSaved, HttpStatus.CREATED);
+        return new ResponseEntity<>(modelMapper.map(autorService.save(autor), AutorDTO.class), HttpStatus.CREATED);
     }
 
     //GET
@@ -51,12 +42,7 @@ public class AutorController {
     public ResponseEntity<List<AutorDTO>> findAll() {
         List<AutorDTO> autorDTOS = autorService.findAll().stream().map(
                 autor -> {
-                    AutorDTO autorDTO = new AutorDTO();
-                    autorDTO.setId(autor.getId());
-                    autorDTO.setNombre(autor.getNombre());
-                    autorDTO.setApellido(autor.getApellido());
-                    autorDTO.setTelefono(autor.getTelefono());
-                    return autorDTO;
+                    return modelMapper.map(autor, AutorDTO.class);
                 }
         ).collect(Collectors.toList());
         if (autorDTOS.isEmpty()) {
@@ -73,12 +59,7 @@ public class AutorController {
 
         return autorOptional.map(
                 autorDB -> {
-                    AutorDTO autorDTO = new AutorDTO();
-                    autorDTO.setId(autorDB.getId());
-                    autorDTO.setNombre(autorDB.getNombre());
-                    autorDTO.setApellido(autorDB.getApellido());
-                    autorDTO.setTelefono(autorDB.getTelefono());
-                    return ResponseEntity.ok(autorDTO);
+                    return ResponseEntity.ok(modelMapper.map(autorDB, AutorDTO.class));
                 }
         ).orElseGet(
                 () -> ResponseEntity.notFound().build());
@@ -89,21 +70,12 @@ public class AutorController {
     @PutMapping
     public ResponseEntity<AutorDTO> update(@RequestBody AutorDTO autorDTO) {
             //DTO a Autor
-            Autor autor = new Autor();
-            autor.setId(autorDTO.getId());
-            autor.setNombre(autorDTO.getNombre());
-            autor.setApellido(autorDTO.getApellido());
-            autor.setTelefono(autorDTO.getTelefono());
+            Autor autor = modelMapper.map(autorDTO, Autor.class);
 
             return autorService.update(autor).map(
                 autorUpdated -> {
                     //Autor a DTO
-                    AutorDTO autorDTOUpdated = new AutorDTO();
-                    autorDTOUpdated.setId(autorUpdated.getId());
-                    autorDTOUpdated.setNombre(autorUpdated.getNombre());
-                    autorDTOUpdated.setApellido(autorUpdated.getApellido());
-                    autorDTOUpdated.setTelefono(autorUpdated.getTelefono());
-                    return ResponseEntity.ok(autorDTOUpdated);
+                    return ResponseEntity.ok(modelMapper.map(autorUpdated, AutorDTO.class));
                 }
         ).orElseGet(
                 () -> ResponseEntity.notFound().build()
