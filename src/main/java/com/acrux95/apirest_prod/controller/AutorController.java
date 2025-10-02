@@ -1,11 +1,15 @@
 package com.acrux95.apirest_prod.controller;
 
 import com.acrux95.apirest_prod.dto.AutorDTO;
+import com.acrux95.apirest_prod.exceptions.ErrorResponse;
+import com.acrux95.apirest_prod.exceptions.NotFoundException;
 import com.acrux95.apirest_prod.service.AutorService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,12 +46,11 @@ public class AutorController {
     //http://localhost:8080/autores/id
     @GetMapping("/{id}")
     public ResponseEntity<AutorDTO> findById(@PathVariable Long id) {
-        Optional<AutorDTO> autorOptionalDTO = autorService.findById(id);
+        AutorDTO autorDTO = autorService.findById(id).orElseThrow(
+                () -> new NotFoundException("Id "+id+" Not Found")
+        );
 
-        return autorOptionalDTO.map(
-            ResponseEntity::ok
-        ).orElseGet(
-                () -> ResponseEntity.notFound().build());
+        return new ResponseEntity<>(autorDTO, HttpStatus.OK);
     }
 
     //PUT
@@ -70,4 +73,5 @@ public class AutorController {
             return ResponseEntity.noContent().build();
         return ResponseEntity.notFound().build();
     }
+
 }
