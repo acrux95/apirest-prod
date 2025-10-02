@@ -1,50 +1,37 @@
 package com.acrux95.apirest_prod.controller;
 
 import com.acrux95.apirest_prod.dto.AutorDTO;
-import com.acrux95.apirest_prod.entity.Autor;
 import com.acrux95.apirest_prod.service.AutorService;
-import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/autores")
 public class AutorController {
 
     private final AutorService autorService;
-    private final ModelMapper modelMapper;
 
-    public AutorController(AutorService autorService, ModelMapper modelMapper) {
+    public AutorController(AutorService autorService) {
         this.autorService = autorService;
-        this.modelMapper = modelMapper;
     }
 
     //POST
     //http://localhost:8080/autores
     @PostMapping
     public ResponseEntity<AutorDTO> save(@RequestBody AutorDTO autorDTO) {
-
-        // DTO a Autor
-        Autor autor = modelMapper.map(autorDTO, Autor.class);
-
-        //guardado en BDD
-        return new ResponseEntity<>(modelMapper.map(autorService.save(autor), AutorDTO.class), HttpStatus.CREATED);
+        return new ResponseEntity<>(autorService.save(autorDTO), HttpStatus.CREATED);
     }
 
     //GET
     //http://localhost:8080/autores
     @GetMapping
     public ResponseEntity<List<AutorDTO>> findAll() {
-        List<AutorDTO> autorDTOS = autorService.findAll().stream().map(
-                autor -> {
-                    return modelMapper.map(autor, AutorDTO.class);
-                }
-        ).collect(Collectors.toList());
+        List<AutorDTO> autorDTOS = autorService.findAll();
+
         if (autorDTOS.isEmpty()) {
             return ResponseEntity.noContent().build();
         }
@@ -52,15 +39,13 @@ public class AutorController {
     }
 
     //GET by Id
-    //http://localhost:8080/autores/1
+    //http://localhost:8080/autores/id
     @GetMapping("/{id}")
     public ResponseEntity<AutorDTO> findById(@PathVariable Long id) {
-        Optional<Autor> autorOptional = autorService.findById(id);
+        Optional<AutorDTO> autorOptionalDTO = autorService.findById(id);
 
-        return autorOptional.map(
-                autorDB -> {
-                    return ResponseEntity.ok(modelMapper.map(autorDB, AutorDTO.class));
-                }
+        return autorOptionalDTO.map(
+            ResponseEntity::ok
         ).orElseGet(
                 () -> ResponseEntity.notFound().build());
     }
@@ -69,14 +54,9 @@ public class AutorController {
     //http://localhost:8080/autores
     @PutMapping
     public ResponseEntity<AutorDTO> update(@RequestBody AutorDTO autorDTO) {
-            //DTO a Autor
-            Autor autor = modelMapper.map(autorDTO, Autor.class);
 
-            return autorService.update(autor).map(
-                autorUpdated -> {
-                    //Autor a DTO
-                    return ResponseEntity.ok(modelMapper.map(autorUpdated, AutorDTO.class));
-                }
+            return autorService.update(autorDTO).map(
+                ResponseEntity::ok
         ).orElseGet(
                 () -> ResponseEntity.notFound().build()
         );
